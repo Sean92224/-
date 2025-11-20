@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="zh-TW">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>性格探索測驗</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Microsoft JhengHei', 'PingFang TC', Arial, sans-serif;
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      padding: 40px 20px;
+    }
+
+    .card {
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      font-size: 32px;
+      margin: 0 0 12px 0;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      margin: 0 0 40px 0;
+      text-align: center;
+      opacity: 0.8;
+    }
+
+    .question {
+      margin-bottom: 30px;
+    }
+
+    .question-text {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      padding: 16px 20px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .option-btn.selected {
+      border-color: currentColor;
+      font-weight: 600;
+    }
+
+    .progress {
+      height: 8px;
+      border-radius: 4px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .result {
+      text-align: center;
+    }
+
+    .result-icon {
+      font-size: 80px;
+      margin-bottom: 20px;
+    }
+
+    .result-type {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .result-description {
+      font-size: 18px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+      opacity: 0.9;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="container">
+   <div class="card" id="card">
+    <div id="start-screen">
+     <h1 id="main-title">你是哪種性格類型？</h1>
+     <p class="subtitle" id="subtitle">透過5個問題，發現你的性格特質</p><button class="btn" id="start-btn">開始測驗</button>
+    </div>
+    <div id="quiz-screen" class="hidden">
+     <div class="progress" id="progress-bg">
+      <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+     </div>
+     <div class="question">
+      <div class="question-text" id="question-text"></div>
+      <div class="options" id="options"></div>
+     </div>
+     <div class="nav-buttons"><button class="btn" id="prev-btn" disabled>上一題</button> <button class="btn" id="next-btn" disabled>下一題</button>
+     </div>
+    </div>
+    <div id="result-screen" class="hidden">
+     <div class="result">
+      <div class="result-icon" id="result-icon"></div>
+      <h2 class="result-type" id="result-type"></h2>
+      <p class="result-description" id="result-description"></p><button class="btn" id="restart-btn">重新測驗</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: '#f0f4ff',
+      card_color: '#ffffff',
+      text_color: '#1a1a2e',
+      primary_button_color: '#6366f1',
+      secondary_button_color: '#e0e7ff',
+      main_title: '今晚喝什麼？',
+      subtitle: '透過5個問題，發現你的性格特質',
+      result_title: '你的性格類型是',
+      font_family: 'Microsoft JhengHei',
+      font_size: 16
+    };
+
+    let config = {};
+
+    const questions = [
+      {
+        text: '在社交場合中，你更傾向於：',
+        options: [
+          { text: '主動與他人交談，結識新朋友', type: 'E' },
+          { text: '與熟悉的朋友深入交流', type: 'I' }
+        ]
+      },
+      {
+        text: '做決定時，你更依賴：',
+        options: [
+          { text: '邏輯分析和客觀事實', type: 'T' },
+          { text: '直覺感受和個人價值觀', type: 'F' }
+        ]
+      },
+      {
+        text: '面對計劃時，你更喜歡：',
+        options: [
+          { text: '制定詳細的時間表並嚴格執行', type: 'J' },
+          { text: '保持靈活，隨機應變', type: 'P' }
+        ]
+      },
+      {
+        text: '學習新事物時，你更注重：',
+        options: [
+          { text: '具體的實例和實際應用', type: 'S' },
+          { text: '整體概念和未來可能性', type: 'N' }
+        ]
+      },
+      {
+        text: '工作環境中，你更享受：',
+        options: [
+          { text: '團隊協作，集思廣益', type: 'E' },
+          { text: '獨立工作，專注思考', type: 'I' }
+        ]
+      }
+    ];
+
+    const results = {
+      'E': { icon: '🌟', type: '外向型', desc: '你充滿活力，喜歡與人互動，在社交中獲得能量。你善於表達，容易與他人建立聯繫。' },
+      'I': { icon: '🌙', type: '內向型', desc: '你善於思考，喜歡獨處時光，在安靜中獲得能量。你觀察細膩，內心世界豐富。' },
+      'T': { icon: '🎯', type: '理性型', desc: '你重視邏輯和效率，善於分析問題。你做決定時客觀公正，注重事實依據。' },
+      'F': { icon: '❤️', type: '感性型', desc: '你富有同理心，重視人際和諧。你做決定時考慮他人感受，善解人意。' },
+      'J': { icon: '📋', type: '計劃型', desc: '你有條理、有計劃，喜歡掌控感。你善於組織安排，追求目標達成。' },
+      'P': { icon: '🎨', type: '自由型', desc: '你靈活應變，樂於探索新可能。你適應力強，享受過程中的驚喜。' },
+      'S': { icon: '🔍', type: '實際型', desc: '你注重細節，腳踏實地。你善於處理具體事務，重視實際經驗。' },
+      'N': { icon: '💡', type: '直覺型', desc: '你富有想像力，關注未來可能。你善於看到全局，喜歡創新思考。' }
+    };
+
+    let currentQuestion = 0;
+    let answers = [];
+
+    function updateColors() {
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const cardColor = config.card_color || defaultConfig.card_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_button_color || defaultConfig.primary_button_color;
+      const secondaryColor = config.secondary_button_color || defaultConfig.secondary_button_color;
+
+      document.body.style.background = bgColor;
+      document.getElementById('card').style.background = cardColor;
+      document.getElementById('card').style.color = textColor;
+      document.getElementById('progress-bg').style.background = secondaryColor;
+      document.getElementById('progress-bar').style.background = primaryColor;
+
+      const startBtn = document.getElementById('start-btn');
+      startBtn.style.background = primaryColor;
+      startBtn.style.color = '#ffffff';
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.style.background = primaryColor;
+      nextBtn.style.color = '#ffffff';
+
+      const prevBtn = document.getElementById('prev-btn');
+      prevBtn.style.background = secondaryColor;
+      prevBtn.style.color = textColor;
+
+      const restartBtn = document.getElementById('restart-btn');
+      restartBtn.style.background = primaryColor;
+      restartBtn.style.color = '#ffffff';
+
+      const options = document.querySelectorAll('.option-btn');
+      options.forEach(option => {
+        option.style.background = secondaryColor;
+        option.style.color = textColor;
+      });
+    }
+
+    function updateFont() {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Microsoft JhengHei, PingFang TC, Arial, sans-serif';
+
+      document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.querySelector('h1').style.fontSize = `${baseSize * 2}px`;
+      document.querySelector('.subtitle').style.fontSize = `${baseSize * 1.125}px`;
+      document.querySelector('.question-text').style.fontSize = `${baseSize * 1.25}px`;
+      document.querySelectorAll('.option-btn').forEach(el => el.style.fontSize = `${baseSize}px`);
+      document.querySelectorAll('.btn').forEach(el => el.style.fontSize = `${baseSize}px`);
+      document.querySelector('.result-type').style.fontSize = `${baseSize * 1.75}px`;
+      document.querySelector('.result-description').style.fontSize = `${baseSize * 1.125}px`;
+    }
+
+    function updateText() {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+    }
+
+    async function onConfigChange(newConfig) {
+      config = newConfig;
+      updateColors();
+      updateFont();
+      updateText();
+    }
+
+    function showScreen(screenId) {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function renderQuestion() {
+      const question = questions[currentQuestion];
+      document.getElementById('question-text').textContent = question.text;
+      
+      const optionsContainer = document.getElementById('options');
+      optionsContainer.innerHTML = '';
+      
+      question.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = option.text;
+        btn.style.background = config.secondary_button_color || defaultConfig.secondary_button_color;
+        btn.style.color = config.text_color || defaultConfig.text_color;
+        
+        if (answers[currentQuestion] === index) {
+          btn.classList.add('selected');
+        }
+        
+        btn.addEventListener('click', () => selectOption(index));
+        optionsContainer.appendChild(btn);
+      });
+      
+      updateProgress();
+      updateNavButtons();
+    }
+
+    function selectOption(index) {
+      answers[currentQuestion] = index;
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach((btn, i) => {
+        btn.classList.toggle('selected', i === index);
+      });
+      updateNavButtons();
+    }
+
+    function updateProgress() {
+      const progress = ((currentQuestion + 1) / questions.length) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+    }
+
+    function updateNavButtons() {
+      document.getElementById('prev-btn').disabled = currentQuestion === 0;
+      document.getElementById('next-btn').disabled = answers[currentQuestion] === undefined;
+    }
+
+    function calculateResult() {
+      const types = {};
+      answers.forEach((answerIndex, questionIndex) => {
+        const type = questions[questionIndex].options[answerIndex].type;
+        types[type] = (types[type] || 0) + 1;
+      });
+      
+      const dominantType = Object.keys(types).reduce((a, b) => types[a] > types[b] ? a : b);
+      return results[dominantType];
+    }
+
+    function showResult() {
+      const result = calculateResult();
+      document.getElementById('result-icon').textContent = result.icon;
+      document.getElementById('result-type').textContent = result.type;
+      document.getElementById('result-description').textContent = result.desc;
+      showScreen('result-screen');
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      showScreen('quiz-screen');
+      renderQuestion();
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      currentQuestion = 0;
+      answers = [];
+      showScreen('start-screen');
+    });
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.card_color || defaultConfig.card_color,
+              set: (value) => {
+                config.card_color = value;
+                window.elementSdk.setConfig({ card_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_button_color || defaultConfig.primary_button_color,
+              set: (value) => {
+                config.primary_button_color = value;
+                window.elementSdk.setConfig({ primary_button_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_button_color || defaultConfig.secondary_button_color,
+              set: (value) => {
+                config.secondary_button_color = value;
+                window.elementSdk.setConfig({ secondary_button_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['main_title', config.main_title || defaultConfig.main_title],
+          ['subtitle', config.subtitle || defaultConfig.subtitle],
+          ['result_title', config.result_title || defaultConfig.result_title]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a1543f675384a03',t:'MTc2MzYxMzU4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
